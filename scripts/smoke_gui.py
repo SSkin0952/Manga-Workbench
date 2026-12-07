@@ -44,10 +44,29 @@ def main():
             assert time.monotonic() < deadline, 'Processing timed out'
         assert app.plan['status'] == 'completed', app.plan
         assert app.percent.get() == 100
+        nested_folder = base / 'exports' / 'Collection'
+        nested_folder.mkdir()
+        nested_book = nested_folder / 'Demo_002.cbz'
+        (base / 'exports' / 'Demo_002.cbz').rename(nested_book)
         child = tk.Toplevel(root)
         reader = Reader(child, base=base / 'exports')
         for _ in range(12): root.update(); time.sleep(0.05)
+        reader.search.set('demo_002.CBZ')
+        while reader.archive_index_pending:
+            root.update(); time.sleep(0.03)
+            assert time.monotonic() < deadline, 'Archive search timed out'
+        assert reader.filtered == [nested_book], reader.filtered
+        reader.open_item(reader.filtered[0], from_start=True)
+        for _ in range(12): root.update(); time.sleep(0.05)
+        assert len(reader.entries) == 2
+        reader.show_library(base / 'exports')
+        assert nested_book not in reader.filtered
+        reader.search.set('demo_001.CBZ')
+        while reader.archive_index_pending:
+            root.update(); time.sleep(0.03)
+            assert time.monotonic() < deadline, 'Root archive search timed out'
         book = sorted((base / 'exports').glob('*.cbz'))[0]
+        assert reader.filtered == [book]
         reader.open_item(book, from_start=True)
         for _ in range(30): root.update(); time.sleep(0.05)
         assert len(reader.entries) == 4
@@ -57,7 +76,7 @@ def main():
         root.update()
         assert not child.attributes('-fullscreen')
         assert not errors, errors
-        print('GUI_SMOKE_OK: preview, conversion, merge, split, reader, seek, Esc', flush=True)
+        print('GUI_SMOKE_OK: preview, conversion, merge, split, filename search, nested search, reader, seek, Esc', flush=True)
         hold = int(os.environ.get('MANGAWB_QA_HOLD', '0'))
         reader.show_library()
         until = time.monotonic() + hold

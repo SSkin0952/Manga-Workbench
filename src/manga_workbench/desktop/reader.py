@@ -3,9 +3,11 @@ import hashlib
 import io
 import json
 import math
+import os
 import queue
 import re
 import sys
+import threading
 import time
 import zipfile
 from collections import OrderedDict
@@ -48,9 +50,28 @@ def scan_library(directory, excluded=HERE):
     return items
 
 
-def scan_archives(root):
-    return sorted((p for p in Path(root).rglob('*') if p.is_file() and p.suffix.lower() in ARCHIVES
-                   and HERE not in p.parents), key=lambda p: natural_key(p.relative_to(root)))
+def scan_archives(root, cancelled=lambda: False):
+    """Index archive filenames without opening ZIPs or traversing linked/hidden folders."""
+    root = Path(root)
+    archives, visited = [], set()
+    for current, directories, files in os.walk(root, followlinks=False):
+        if cancelled(): return []
+        current = Path(current)
+        resolved = current.resolve()
+        if resolved in visited or resolved == HERE:
+            directories[:] = []
+            continue
+        visited.add(resolved)
+        directories[:] = [name for name in directories if not name.startswith('.')
+                          and not (current / name).is_symlink()
+                          and (current / name).resolve() not in visited
+                          and (current / name).resolve() != HERE]
+        for name in files:
+            if cancelled(): return []
+            path = current / name
+            if not name.startswith('.') and path.suffix.lower() in ARCHIVES and not path.is_symlink():
+                archives.append(path)
+    return sorted(archives, key=lambda p: natural_key(p.relative_to(root)))
 
 
 def sort_library(items, field='名称', descending=False, location=None):
@@ -153,6 +174,11 @@ class Reader:
         self.results = queue.Queue()
         self.pool = ThreadPoolExecutor(max_workers=3)
         self.cover_pool = ThreadPoolExecutor(max_workers=2)
+        self.search_pool = ThreadPoolExecutor(max_workers=1)
+        self.search_cancel = threading.Event()
+        self.archive_index = None
+        self.archive_index_pending = False
+        self.archive_index_error = ''
         self.animation = self.auto_job = self.resize_job = self.slide_job = None
         self.transition = None
         self.seek_job = None
@@ -380,6 +406,11 @@ class Reader:
     def scan(self):
         self.items = []
         self.shelf_generation += 1
+        self.search_cancel.set()
+        self.search_cancel = threading.Event()
+        self.archive_index = None
+        self.archive_index_pending = False
+        self.archive_index_error = ''
         self.covers.clear()
         self.cover_counts.clear()
         self.cover_errors.clear()
@@ -397,14 +428,32 @@ class Reader:
 
     def filter_library(self):
         query = self.search.get().strip().casefold()
-        self.filtered = sort_library([p for p in self.items if query in p.name.casefold()],
+        candidates = self.items
+        if query and self.location is not None:
+            if self.archive_index is None and not self.archive_index_pending:
+                self.request_archive_index()
+            candidates = list(dict.fromkeys([*self.items, *(self.archive_index or [])]))
+        self.filtered = sort_library([p for p in candidates if query in p.name.casefold()],
                                      self.sort_field.get(), self.sort_order.get() == '降序', self.location)
         self.shelf_canvas.yview_moveto(0)
         self.library_title.configure(text='我的书架' if self.location is None or self.location == self.base else self.location.name)
         self.directory_text.set(str(self.location) if self.location else '尚未选择漫画目录 · 可选择本机或外接硬盘上的文件夹')
         folders = sum(p.is_dir() for p in self.filtered)
         self.shelf_info.set(f'{len(self.filtered)} 项  ·  {folders} 个文件夹  ·  {self.COLUMNS} 列 × {self.ROWS} 行')
+        if query and self.archive_index_pending:
+            self.shelf_info.set(self.shelf_info.get() + '  ·  正在搜索子目录…')
+        elif query and self.archive_index_error:
+            self.shelf_info.set(self.shelf_info.get() + '  ·  搜索未完成，请刷新重试')
         self.render_shelf()
+
+    def request_archive_index(self):
+        self.archive_index_pending = True
+        key = (self.shelf_generation, self.location)
+        future = self.search_pool.submit(scan_archives, self.location, self.search_cancel.is_set)
+        def done(result):
+            try: self.results.put(('archives', key, result.result(), None))
+            except Exception as error: self.results.put(('archives', key, [], str(error)))
+        future.add_done_callback(done)
 
     def sort_changed(self, event=None):
         self.filter_library()
@@ -472,6 +521,8 @@ class Reader:
             detail = ('读取失败 · 右键重试' if self.cover_errors.get(str(path)) else
                       f'继续第 {progress.get("page", 0) + 1} 页' if progress else
                       f'{count} 页' if count else '浏览文件夹' if path.is_dir() else '读取封面中…')
+            if self.search.get().strip() and not path.is_dir() and path.parent != self.location:
+                detail = f'{path.parent.relative_to(self.location)} · {detail}'
             canvas.create_text(x + 1, y + cell_h - 9, text=self.shorten(detail, cell_w - 3), anchor='w', fill=MUTED, font=(FONT, 8), tags=tag)
             canvas.tag_bind(tag, '<Button-1>', lambda e, p=path: self.open_item(p))
             canvas.tag_bind(tag, '<Button-3>', lambda e, p=path: self.item_menu(e, p))
@@ -592,7 +643,14 @@ class Reader:
         while True:
             try: result = self.results.get_nowait()
             except queue.Empty: break
-            if result[0] == 'cover':
+            if result[0] == 'archives':
+                _, (generation, location), archives, error = result
+                if generation != self.shelf_generation or location != self.location: continue
+                self.archive_index = archives
+                self.archive_index_pending = False
+                self.archive_index_error = error or ''
+                self.filter_library()
+            elif result[0] == 'cover':
                 _, key, image, count, error = result
                 self.cover_pending.discard(key)
                 generation, path, size = key
@@ -900,6 +958,8 @@ class Reader:
                 except tk.TclError: pass
         self.pool.shutdown(wait=False, cancel_futures=True)
         self.cover_pool.shutdown(wait=False, cancel_futures=True)
+        self.search_cancel.set()
+        self.search_pool.shutdown(wait=False, cancel_futures=True)
         self.root.destroy()
 
 
