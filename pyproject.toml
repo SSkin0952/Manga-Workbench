@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "manga-workbench"
+version = "0.1.0"
+description = "Offline comic processing workflows and a desktop manga reader"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["Pillow>=10.4,<13"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10", "build>=1,<2", "pyinstaller>=6.10,<7"]
+
+[project.scripts]
+manga-workbench = "manga_workbench.cli:main"
+
+[project.gui-scripts]
+manga-workbench-gui = "manga_workbench.desktop.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+manga_workbench = ["desktop/assets/*.ico"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
