@@ -47,8 +47,10 @@ jobs/<UUID>/
 
 引擎保留原件，不覆盖已有成品，不自动清理工作缓存。解包和原样打包可保留说明文件，转换、合卷和拆卷仅导出图片。
 
-## Android 扩展方向
+## Android 阅读端
 
-本仓库当前提供 PC 工作台与阅读器。Android 端作为独立应用规划，建议使用 Kotlin / Compose，通过 Storage Access Framework 访问目录及 USB 存储。
+`apps/android` 是独立的 Kotlin / Compose 应用，使用 Storage Access Framework 访问授权目录及 USB 存储，以 URI 标识文件。Room 保存书架与阅读进度，DataStore 保存阅读和排序设置。
 
-可共享页序规则、合成测试样本和 JSON 数据契约。手机端使用 URI 管理文件，原生实现封面网格、排序、阅读进度与翻页。大型处理由 PC 完成，手机读取成品 ZIP / CBZ；需要移动端处理时，再实现遵循同一规则的引擎。
+`DocumentScanner` 在 IO 协程中递归扫描授权目录，`LibrarySearch` 按文件名匹配当前目录及子目录的压缩包，并保留当前文件夹范围。清空搜索恢复当前层书架，搜索结果可直接打开阅读。
+
+Android 原生实现封面网格、排序、进度条和自动翻页，不依赖 Python 或 Tk。大型处理由 PC 工作台完成，手机读取成品 ZIP / CBZ。两端遵循一致的自然页序和文件名搜索规则，平台文件访问与界面实现独立。

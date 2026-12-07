@@ -4,6 +4,8 @@
 
 离线漫画处理工作台与桌面阅读器，支持从原件整理、图片转换到成品阅读的完整流程。
 
+Android 阅读端位于 [`apps/android`](apps/android)，可直接读取 ZIP、CBZ 和图片文件夹，支持三列封面书架、文件名搜索和阅读进度。
+
 处理前预览卷序和页数，处理后校验成品；原件始终保留，任务支持暂停与继续。
 
 ## 功能
@@ -21,6 +23,8 @@
 
 ## 安装与启动
 
+### PC 端
+
 要求 Python 3.10+ 和 Tk。桌面端主要面向 Windows；核心处理引擎支持独立运行。
 
 以下为 Windows PowerShell 命令：
@@ -36,6 +40,12 @@ python -m venv .venv
 安装完成后，也可双击根目录的 `启动工作台.cmd`。Windows 官方 Python 通常附带 Tk；Linux 环境需另外安装发行版提供的 Tk 包。
 
 使用 Windows 免安装包时，完整解压 `MangaWorkbench-windows.zip` 后运行其中的 `MangaWorkbench.exe`，保留同目录下的依赖文件。构建方法见 [开发指南](CONTRIBUTING.md)。
+
+### Android 端
+
+支持 Android 8.0+，无需 Python。安装 APK 后，通过系统文件选择器授权漫画目录；搜索支持当前目录及子目录的 ZIP / CBZ 文件名，不区分大小写并忽略首尾空格，点击结果直接阅读。
+
+Android 源码、构建命令和安装说明见 [Android 阅读器](apps/android/README.md)。漫画转换、合卷和拆卷由 PC 工作台完成。
 
 ## 快速使用
 

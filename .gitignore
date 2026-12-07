@@ -17,7 +17,7 @@ Thumbs.db
 originals/
 exports/
 workspace/
-data/
+/data/
 cache/
 reader_settings*.json
 workbench_settings.json
@@ -27,6 +27,7 @@ plan.json
 *.apk
 *.aab
 .gradle/
+.kotlin/
 local.properties
 *.jks
 *.keystore

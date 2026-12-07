@@ -47,6 +47,19 @@ Windows 免安装包（在已激活的开发环境中运行）：
 
 GitHub Actions 的 `Tests and source packages` 工作流在 Windows / Linux、Python 3.10 / 3.12 上运行核心测试并构建源码包。`Build Windows portable package` 工作流可在 Actions 页面手动运行，生成 Windows ZIP 构建附件；正式版本通过仓库 Releases 分发。
 
+## Android 开发
+
+Android 模块位于 `apps/android`，需要 JDK 17、Android SDK 35 和 Build Tools 35.0.0。配置 `ANDROID_HOME` 或未提交的 `local.properties` 后，在模块目录运行：
+
+```powershell
+cd apps/android
+.\gradlew.bat testDebugUnitTest assembleDebug lintDebug
+```
+
+Gradle Wrapper 管理 Gradle 版本。测试包含纯逻辑、SAF / Room 集成和 Robolectric Compose 界面流程，无需连接手机；真实设备兼容性需另外验证。调试 APK 输出在 `app/build/outputs/apk/debug/`，签名私钥与本地 SDK 路径不提交。
+
+GitHub 的 `Android tests and APK` 工作流运行测试、Lint 和调试构建，生成 APK 构建附件。CI 使用临时调试签名，与本地签名可能不同；正式分发版本需由维护者使用固定签名构建。
+
 ## 贡献约定
 
 - 保持 CLI 与桌面端共用处理引擎，界面通过事件接收任务进度。
