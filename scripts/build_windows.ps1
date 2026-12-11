@@ -6,5 +6,6 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'PyInstaller build failed' }
     Copy-Item -LiteralPath LICENSE -Destination dist/MangaWorkbench/LICENSE.txt
     Copy-Item -LiteralPath README.md -Destination dist/MangaWorkbench/README.md
+    Get-ChildItem -LiteralPath $projectRoot -Filter '*.cmd' -File | Copy-Item -Destination dist/MangaWorkbench
     Compress-Archive -Path dist/MangaWorkbench -DestinationPath dist/MangaWorkbench-windows.zip -Force
 } finally { Pop-Location }

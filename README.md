@@ -19,7 +19,7 @@ Android 阅读端位于 [`apps/android`](apps/android)，可直接读取 ZIP、C
 | 任务管理 | 预览计划、显示进度、暂停恢复、记录原页与成品页的对应关系 |
 | 漫画阅读 | 封面书架、排序搜索、全屏阅读、平滑翻页、自动播放和进度拖动 |
 
-工作台与阅读器属于同一项目。点击“打开阅读器”或“阅读成品”，即可在独立窗口阅读漫画。
+工作台与阅读器提供独立启动入口，可以分别打开。工作台中也可通过“打开阅读器”或“阅读成品”进入阅读。
 
 ## 安装与启动
 
@@ -37,9 +37,16 @@ python -m venv .venv
 .\.venv\Scripts\python.exe run.py
 ```
 
-安装完成后，也可双击根目录的 `启动工作台.cmd`。Windows 官方 Python 通常附带 Tk；Linux 环境需另外安装发行版提供的 Tk 包。
+安装完成后，按需选择根目录中的启动入口：
 
-使用 Windows 免安装包时，完整解压 `MangaWorkbench-windows.zip` 后运行其中的 `MangaWorkbench.exe`，保留同目录下的依赖文件。构建方法见 [开发指南](CONTRIBUTING.md)。
+| 入口 | 用途 |
+| --- | --- |
+| `启动工作台.cmd` | 打开漫画处理工作台 |
+| `启动阅读器.cmd` | 直接打开漫画阅读器，无需先启动工作台 |
+
+Windows 官方 Python 通常附带 Tk；Linux 环境需另外安装发行版提供的 Tk 包。安装后的 GUI 命令分别为 `manga-workbench-gui` 和 `manga-reader`。
+
+使用 Windows 免安装包时，完整解压 `MangaWorkbench-windows.zip`，再选择其中的 `启动工作台.cmd` 或 `启动阅读器.cmd`，保留同目录下的依赖文件。直接运行 `MangaWorkbench.exe` 默认打开工作台。构建方法见 [开发指南](CONTRIBUTING.md)。
 
 ### Android 端
 

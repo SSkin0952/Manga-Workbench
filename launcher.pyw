@@ -10,7 +10,7 @@ if (ROOT / '_runtime').is_dir(): sys.path.insert(0, str(ROOT / '_runtime'))
 if __name__ == '__main__':
     multiprocessing.freeze_support()
     try:
-        from manga_workbench.desktop.app import main
+        from manga_workbench.desktop.launch import main
         main()
     except Exception:
         import tkinter as tk

@@ -18,6 +18,7 @@ manga-workbench = "manga_workbench.cli:main"
 
 [project.gui-scripts]
 manga-workbench-gui = "manga_workbench.desktop.app:main"
+manga-reader = "manga_workbench.desktop.launch:reader_main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
